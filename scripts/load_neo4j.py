@@ -24,36 +24,15 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
+import sys
 from pathlib import Path
 
-from neo4j import GraphDatabase
-
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from graph.client import connect, load_dotenv
+
 DEFAULT_PRED = ROOT / "data" / "docred" / "predictions_openai.json"
-
-
-def load_dotenv() -> None:
-    """Proje kokundeki .env -> os.environ."""
-    env_path = ROOT / ".env"
-    if not env_path.exists():
-        return
-    for line in env_path.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, _, value = line.partition("=")
-        os.environ[key.strip()] = value.strip().strip("'").strip('"')
-
-
-def connect():
-    """Mevcut docker 'neo4j' container: bolt://localhost:7687."""
-    uri = os.environ.get("NEO4J_URI", "bolt://localhost:7687")
-    user = os.environ.get("NEO4J_USER", "neo4j")
-    password = os.environ.get("NEO4J_PASSWORD", "password")
-    driver = GraphDatabase.driver(uri, auth=(user, password))
-    driver.verify_connectivity()
-    return driver
 
 
 def wipe(tx) -> None:
