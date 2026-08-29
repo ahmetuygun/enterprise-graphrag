@@ -1,3 +1,4 @@
 spacy>=3.7
 openai>=1.54
 pydantic>=2.0
+neo4j>=5.0

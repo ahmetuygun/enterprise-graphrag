@@ -63,22 +63,29 @@ def entity_surface_keys(name: str, mention_texts: list[str]) -> set[str]:
     return keys
 
 
+def align_entities(gold_keys: list[set[str]], pred_keys: list[set[str]]) -> dict[int, int]:
+    """pred list index -> gold list index. 1-1 greedy isim kesisimi."""
+    used_gold: set[int] = set()
+    mapping: dict[int, int] = {}
+    for pred_index, pred in enumerate(pred_keys):
+        for gold_index, gold in enumerate(gold_keys):
+            if gold_index in used_gold:
+                continue
+            if pred & gold:
+                used_gold.add(gold_index)
+                mapping[pred_index] = gold_index
+                break
+    return mapping
+
+
 def match_entities(gold_keys: list[set[str]], pred_keys: list[set[str]]) -> Counts:
     """1-1 eslestirme: her gold entity en fazla bir pred entity ile eslesir.
 
     Iki entity eslesir <=> isim kumesinde ortak eleman var.
     Greedy: her pred icin henuz alinmamis ilk gold'u kapar.
     """
-    used_gold: set[int] = set()
-    tp = 0
-    for pred in pred_keys:
-        for gold_index, gold in enumerate(gold_keys):
-            if gold_index in used_gold:
-                continue
-            if pred & gold:  # kume kesisimi bos degil
-                used_gold.add(gold_index)
-                tp += 1
-                break
-    fp = len(pred_keys) - tp  # eslesmeyen tahmin = false positive
-    fn = len(gold_keys) - tp  # eslesmeyen gold = false negative
+    mapping = align_entities(gold_keys, pred_keys)
+    tp = len(mapping)
+    fp = len(pred_keys) - tp
+    fn = len(gold_keys) - tp
     return Counts(tp=tp, fp=fp, fn=fn)
